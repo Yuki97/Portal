@@ -4,9 +4,16 @@
 
 **用 Mac 控制中心，在双屏工作和主机游戏之间切换。**
 
-[English](README.en.md) · [硬件适配](#硬件适配) · [构建](#构建) · [恢复](#恢复)
+[English](README.en.md) · [硬件适配](#硬件适配) · [本地安装](#构建) · [常见问题](#常见问题) · [恢复](#恢复)
 
 一台 MacBook 和一台游戏主机共用外接显示器时，切换视频输入后，macOS 可能还在把窗口放到看不见的屏幕上。Portal 用同一个开关切换显示器输入源和 Mac 桌面布局。
+
+| 控制中心 | 菜单栏（可选） |
+| :---: | :---: |
+| <img src="docs/images/control-center.png" width="151" alt="控制中心的游戏模式开关，当前为双屏"> | <img src="docs/images/menu-bar.png" width="109" alt="菜单栏中的游戏模式、恢复双屏、打开和退出 Portal"> |
+| 点一次进入游戏模式，再点一次切回 | 打开 Portal，启用「在菜单栏显示 Portal」 |
+
+> **目前仅发布源码。** 控制中心需要验证应用和扩展的签名身份。我们实测发现，使用临时签名（ad hoc）时，窗口里的按钮能切屏，控制中心却无法执行操作。我们尚未提供经 Developer ID 签名和 Apple 公证的安装包。请先确认硬件适配，再用自己的 Apple Development 证书在本机构建。
 
 | 控制中心 | 外接显示器 | Mac 桌面 |
 | --- | --- | --- |
@@ -39,12 +46,33 @@ if CGGetActiveDisplayList(16, &ids, &n) == .success {
 
 ## 构建
 
-1. 克隆仓库，使用 Xcode 打开 `Portal.xcodeproj`，选中 **Portal** scheme 和本机。
-2. 在项目的 Build Settings 中设置自己的 Development Team。主应用和 PortalControl 扩展须使用同一团队及有效的 Apple Development 身份。可修改项目级 `PORTAL_BUNDLE_ID` 避免冲突，扩展自动追加 `.Control`。
-3. 构建并运行，打开「控制中心 → 编辑控件」，搜索 Portal，添加「游戏模式」。尽量只注册一个构建副本。
-4. 第一次使用时，先确认可以用显示器按键选回 USB-C。每次切换请等约 4 秒，过程中保持开盖和连接。
+### 1. 打开工程
 
-仓库仅发布源码。以下检查不会安装应用、注册控件或切换显示器。无签名构建仅用于验证编译。
+```sh
+git clone https://github.com/Yuki97/Portal.git
+cd Portal
+open Portal.xcodeproj
+```
+
+也可以从 GitHub 的 **Code → Download ZIP** 下载源码，解压后打开 `Portal.xcodeproj`。
+
+### 2. 在 Xcode 配置签名
+
+1. 在 **Xcode → Settings → Apple Accounts** 登录 Apple 账户。没有付费开发者会员时，可以先试用自己的 **Personal Team**。免费团队有功能和有效期限制，可能需要定期重新签名。Portal 尚未单独验证免费团队的完整流程。参见 [Apple 账户与团队说明](https://developer.apple.com/help/account/basics/about-your-developer-account/)。
+2. 选择团队，点 **Manage Certificates**。已有可用的 **Apple Development** 证书和私钥时直接使用，否则点 **+ → Apple Development** 创建。[Apple 证书管理指南](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
+3. 在左侧点蓝色 **Portal** 工程，选 **PROJECT → Portal → Build Settings**，切换到 **All**，搜索 `Development Team`，为 Debug 和 Release 选择自己的团队。工程默认采用手动签名。
+4. 在 **TARGETS** 里分别检查 **Portal** 和 **PortalControl** 的 **Signing & Capabilities**。两者应使用同一个团队和有效的 **Apple Development** 签名，避免选择 **Sign to Run Locally**。如果标识冲突，在项目级修改 `PORTAL_BUNDLE_ID`，扩展会自动追加 `.Control`。不要提交个人签名配置。
+
+### 3. 安装并验证
+
+1. 选择 **Portal** scheme 和 **My Mac**，按 **⌘R** 运行。先检查窗口能否打开，再停止调试。
+2. 从 Xcode 的 **Products** 找到 `Portal.app`，选择 **Show in Finder**，复制到「应用程序」并打开一次。后续从这里启动，避免同时运行多个副本。
+3. 打开「控制中心 → 编辑控件」，搜索 **Portal**，添加「游戏模式」。若想使用菜单栏，在 Portal 窗口中开启「在菜单栏显示 Portal」。
+4. 保持开盖并唤醒主机。退出 Portal，在控制中心打开游戏模式，看到主机画面后再关闭。每次切换预留约 4 秒，期间请勿拔线。检查双屏是否恢复，以及 Portal 有没有弹窗或抢焦点。
+
+### 仅检查编译
+
+以下命令在仓库根目录执行。它们测试显示保护逻辑并构建无签名版本，不会执行切屏。**请勿用这个构建验收控制中心。**
 
 ```sh
 mkdir -p .build
@@ -54,6 +82,30 @@ xcodebuild -project Portal.xcodeproj -scheme Portal -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData \
   CODE_SIGNING_ALLOWED=NO build
 ```
+
+## 常见问题
+
+**窗口能切换，但控制中心点击无效或只弹出设置窗口？**
+
+先检查主应用和扩展的签名。在终端运行下列只读命令。若应用位置不同，请修改第一行。
+
+```sh
+app="/Applications/Portal.app"
+codesign --verify --deep --strict "$app"
+for item in "$app" "$app/Contents/PlugIns/PortalControl.appex"; do
+  codesign -dv --verbose=4 "$item" 2>&1 | grep -E '^(Identifier|TeamIdentifier|Authority|Signature)='
+done
+```
+
+完整性检查通过后，再比较两个 `TeamIdentifier`。它们应相同且有效。若出现 `TeamIdentifier=not set`、`Signature=adhoc` 或系统日志中的 `Unable to get teamId`，请按上文重新签署两个目标、替换应用并重新添加控件。提前启动应用无法补上缺失的签名。
+
+**找不到控件，或有两个同名开关？**
+
+先把签名后的应用放入「应用程序」并启动一次。退出旧版，保留一个安装副本，移除旧控件后重新添加。开发版和公开版可能使用不同的 Bundle ID。日常切换不需要先打开 Portal。
+
+**开关状态与显示器画面不一致？**
+
+控件根据桌面布局判断状态。手动切换输入源后，请按下方步骤恢复。
 
 ## 恢复
 

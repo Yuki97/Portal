@@ -6,6 +6,13 @@
 
 Changing a monitor's input can leave Mac windows on a desktop you can no longer see. Portal switches the input and the desktop layout together.
 
+| Control Center | Menu bar (optional) |
+| :---: | :---: |
+| <img src="docs/images/control-center.png" width="151" alt="Game Mode in Control Center, showing the dual-display state"> | <img src="docs/images/menu-bar.png" width="109" alt="Portal menu with Game Mode, Restore Displays, Open and Quit"> |
+| Click once to play and again to return | Enable 在菜单栏显示 Portal in the app |
+
+> **Source only.** With an ad hoc signature, we could switch displays from the app window but Control Center could not invoke the action. We do not currently offer a Developer ID–signed, Apple-notarized download. Check hardware compatibility first, then [build locally](#build-and-use) with your own Apple Development certificate.
+
 | Game Mode | Monitor | Mac desktop |
 | --- | --- | --- |
 | Off | USB-C | External primary display and extended laptop screen |
@@ -24,12 +31,55 @@ This experimental build targets one setup. Keep the monitor's physical input sel
 
 ## Build and use
 
-1. Open `Portal.xcodeproj` in Xcode. Select the Portal scheme and your Mac.
-2. Set Development Team in the project build settings. Sign both targets with your own Apple Development identity and the same team. Customize `PORTAL_BUNDLE_ID` if needed. The extension adds `.Control`.
-3. Build and run. In Control Center, choose Edit Controls, search for Portal and add 游戏模式 (Game Mode). Keep only one registered copy.
-4. Allow about four seconds per switch. Avoid closing the lid or unplugging cables during a transition.
+### 1. Open the project
 
-This is a source-only distribution. The [policy tests and unsigned build](README.md#构建) run without changing the display configuration.
+```sh
+git clone https://github.com/Yuki97/Portal.git
+cd Portal
+open Portal.xcodeproj
+```
+
+Alternatively, choose **Code → Download ZIP** on GitHub, extract the source and open `Portal.xcodeproj`.
+
+### 2. Configure signing in Xcode
+
+1. Sign in under **Xcode → Settings → Apple Accounts**. Without a paid membership, you can try your **Personal Team**. Apple limits capabilities and may require periodic reprovisioning. We have not independently tested the full Portal workflow with a free team. See [Apple’s account overview](https://developer.apple.com/help/account/basics/about-your-developer-account/).
+2. Select the team and open **Manage Certificates**. Use an existing **Apple Development** certificate with its private key, or choose **+ → Apple Development** to create one. See [Apple’s certificate guide](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates).
+3. Click the blue **Portal** project in the navigator. Under **PROJECT → Portal → Build Settings → All**, search for `Development Team` and set your team for Debug and Release. This project uses manual signing by default.
+4. Under **TARGETS**, check **Signing & Capabilities** for **Portal** and **PortalControl**. Both need the same team and a valid Apple Development identity. Avoid **Sign to Run Locally**. For identifier conflicts, change the project-level `PORTAL_BUNDLE_ID`. The extension appends `.Control`. Keep personal signing settings out of commits.
+
+### 3. Install and test
+
+1. Select the **Portal** scheme and **My Mac**, press **⌘R**, confirm the window opens and stop debugging.
+2. Under **Products**, select `Portal.app` and choose **Show in Finder**. Copy it into Applications and open that copy once. Avoid running multiple copies.
+3. In **Control Center → Edit Controls**, search for Portal and add 游戏模式 (Game Mode). Optionally enable 在菜单栏显示 Portal in the app window.
+4. Leave the lid open and wake the console. Quit Portal, turn on Game Mode from Control Center and wait for the console picture. Turn it off again. Allow about four seconds per transition and keep cables connected. Confirm both displays return without Portal opening a window or taking focus.
+
+The [policy tests and unsigned build](README.md#仅检查编译) only check the guard conditions and compilation. Use a signed build for Control Center testing.
+
+## Troubleshooting
+
+**The window works but Control Center does nothing or opens settings.**
+
+Run these read-only checks. Adjust the first line if you installed Portal elsewhere.
+
+```sh
+app="/Applications/Portal.app"
+codesign --verify --deep --strict "$app"
+for item in "$app" "$app/Contents/PlugIns/PortalControl.appex"; do
+  codesign -dv --verbose=4 "$item" 2>&1 | grep -E '^(Identifier|TeamIdentifier|Authority|Signature)='
+done
+```
+
+After verifying integrity, check that both `TeamIdentifier` values match and are set. If you see `TeamIdentifier=not set`, `Signature=adhoc` or `Unable to get teamId` in the system log, rebuild both targets with your development identity, replace the app and add the control again. Launching the app first cannot supply a missing team identity.
+
+**The control is missing or appears twice.**
+
+Open the signed copy in Applications once. Quit older versions, keep one installed copy, remove stale controls and add the current one. Development and public builds may have different bundle IDs. You do not need to launch Portal before each switch.
+
+**The toggle and monitor disagree.**
+
+The control follows the Mac desktop layout. If you changed inputs manually, use the recovery steps below.
 
 ## Recovery
 
