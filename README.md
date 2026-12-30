@@ -2,36 +2,28 @@
 
 # Portal
 
-**用 Mac 控制中心，在双屏工作和主机游戏之间切换。**
+**从 Mac 控制中心一键切换工作模式和游戏模式。** [English](README.en.md)
 
-[English](README.en.md) · [硬件适配](#硬件适配) · [本地安装](#构建) · [常见问题](#常见问题) · [恢复](#恢复)
+打开「游戏模式」，外接显示器切到游戏主机，Mac 窗口移回 MacBook 内屏。关闭后，Mac 恢复扩展双屏。
 
-一台 MacBook 和一台游戏主机共用外接显示器时，切换视频输入后，macOS 可能还在把窗口放到看不见的屏幕上。Portal 用同一个开关切换显示器输入源和 Mac 桌面布局。
+<p align="center"><img src="docs/images/portal.png" width="436" alt="Portal 主窗口，蓝色工作模式已选中，橙色游戏模式仅使用内屏"></p>
 
-| 控制中心 | 菜单栏（可选） |
-| :---: | :---: |
-| <img src="docs/images/control-center.png" width="151" alt="控制中心的游戏模式开关，当前为双屏"> | <img src="docs/images/menu-bar.png" width="109" alt="菜单栏中的游戏模式、恢复双屏、打开和退出 Portal"> |
-| 点一次进入游戏模式，再点一次切回 | 打开 Portal，启用「在菜单栏显示 Portal」 |
+<p align="center"><img src="docs/images/control-center.png" width="151" alt="控制中心的游戏模式开关，当前为双屏"></p>
 
-> **目前仅发布源码。** 控制中心需要验证应用和扩展的签名身份。我们实测发现，使用临时签名（ad hoc）时，窗口里的按钮能切屏，控制中心却无法执行操作。我们尚未提供经 Developer ID 签名和 Apple 公证的安装包。请先确认硬件适配，再用自己的 Apple Development 证书在本机构建。
+切换时 Portal 在后台运行，不弹窗、不抢焦点。需要菜单栏快捷入口时，可在主窗口开启「在菜单栏显示 Portal」。
 
-| 控制中心 | 外接显示器 | Mac 桌面 |
-| --- | --- | --- |
-| 🔵 关闭游戏模式 | USB-C，显示 Mac | 外屏为主屏，内屏扩展 |
-| 🟠 开启游戏模式 | HDMI 1，显示游戏主机 | 仅使用内屏 |
-
-从控制中心触发时，Portal 可以从完全退出状态在后台启动。默认没有 Dock 图标，也不常驻菜单栏。没有打开设置且菜单栏图标关闭时，切换完成约 4 秒后进程退出。直接打开应用可选择模式、启用菜单栏图标或恢复双屏。
+> **目前仅提供源码。** 请先确认[硬件适配](#硬件适配)，再用 Apple Development 证书[构建并安装](#构建)。
 
 ## 硬件适配
 
-> 目前是针对一套设备的实验性实现。请先确认接线和硬件编号，保留显示器实体按键作为恢复方式。
+Portal 目前只针对以下配置开发，其他 LG 显示器未验证。
 
-- **开发环境**：Apple Silicon、macOS 27+、Xcode 27+。实测环境为 M3 MacBook Air、macOS 27.3、Xcode 27.3。界面为简体中文。
-- **接线**：MacBook 开盖，USB-C 直连一台 LG UltraFine。使用扩展模式，外屏设为主屏。游戏主机接 HDMI 1，切换前唤醒。实测主机为 Nintendo Switch 2。
-- **识别条件**：CoreGraphics 返回的厂商编号为 7789，型号编号为 23499。这个组合未必唯一对应一个零售型号。同品牌或同系列的其他显示器可能使用不同指令。
-- **协议**：LG 专用 DDC/CI 代码 0xF4，HDMI 1 对应 144，USB-C 对应 210。标准输入源回读无法可靠确认画面，开关依据 Mac 是否仅有内屏活跃。手动换源或拔线后，两者可能不一致。
+- **MacBook** 开盖使用，Apple Silicon，macOS 27+，Xcode 27+。
+- **LG UltraFine** 通过 USB-C 直连 MacBook，设为扩展桌面的主屏。厂商编号和型号编号须为 `7789 23499`。
+- **游戏主机** 接 HDMI 1，切换前先唤醒。实测设备为 Nintendo Switch 2。
 
-可在终端只读查看当前活跃显示器的编号，以下命令不会切屏。
+<details>
+<summary>在终端查看外接显示器编号（只读）</summary>
 
 ```sh
 swift -e 'import CoreGraphics
@@ -44,9 +36,9 @@ if CGGetActiveDisplayList(16, &ids, &n) == .success {
 }'
 ```
 
-## 构建
+</details>
 
-### 1. 打开工程
+## 构建
 
 ```sh
 git clone https://github.com/Yuki97/Portal.git
@@ -54,25 +46,49 @@ cd Portal
 open Portal.xcodeproj
 ```
 
-也可以从 GitHub 的 **Code → Download ZIP** 下载源码，解压后打开 `Portal.xcodeproj`。
+1. 在 **Xcode → Settings → Apple Accounts** 登录，选择团队，在 **Manage Certificates** 中确认或创建 **Apple Development** 证书。免费 Personal Team 尚未验证。
+2. 在 **PROJECT → Portal → Build Settings → All** 搜索 `Development Team`，为 Debug 和 Release 选择自己的团队。
+3. 在 **TARGETS → Signing & Capabilities** 检查 **Portal** 和 **PortalControl**，两者须使用同一团队的 Apple Development 签名。若标识冲突，修改工程级 `PORTAL_BUNDLE_ID`。
+4. 选择 **Portal → My Mac**，按 **⌘B** 构建。在 **Products** 中右键点击 `Portal.app`，选择 **Show in Finder**，复制到「应用程序」并打开一次。
+5. 在「控制中心 → 编辑控件」搜索 **Portal**，添加「游戏模式」。每次切换约需 4 秒，请等画面稳定后再切回。
 
-### 2. 在 Xcode 配置签名
+<details>
+<summary>主窗口能切换，控制中心无响应？</summary>
 
-1. 在 **Xcode → Settings → Apple Accounts** 登录 Apple 账户。没有付费开发者会员时，可以先试用自己的 **Personal Team**。免费团队有功能和有效期限制，可能需要定期重新签名。Portal 尚未单独验证免费团队的完整流程。参见 [Apple 账户与团队说明](https://developer.apple.com/help/account/basics/about-your-developer-account/)。
-2. 选择团队，点 **Manage Certificates**。已有可用的 **Apple Development** 证书和私钥时直接使用，否则点 **+ → Apple Development** 创建。[Apple 证书管理指南](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
-3. 在左侧点蓝色 **Portal** 工程，选 **PROJECT → Portal → Build Settings**，切换到 **All**，搜索 `Development Team`，为 Debug 和 Release 选择自己的团队。工程默认采用手动签名。
-4. 在 **TARGETS** 里分别检查 **Portal** 和 **PortalControl** 的 **Signing & Capabilities**。两者应使用同一个团队和有效的 **Apple Development** 签名，避免选择 **Sign to Run Locally**。如果标识冲突，在项目级修改 `PORTAL_BUNDLE_ID`，扩展会自动追加 `.Control`。不要提交个人签名配置。
+使用 **Sign to Run Locally** 时，主窗口可能可用，但控件无法执行切换。运行以下命令检查签名。
 
-### 3. 安装并验证
+```sh
+app="/Applications/Portal.app"
+codesign --verify --deep --strict "$app"
+for item in "$app" "$app/Contents/PlugIns/PortalControl.appex"; do
+  codesign -dv --verbose=4 "$item" 2>&1 | grep -E '^(Identifier|TeamIdentifier|Authority|Signature)='
+done
+```
 
-1. 选择 **Portal** scheme 和 **My Mac**，按 **⌘R** 运行。先检查窗口能否打开，再停止调试。
-2. 从 Xcode 的 **Products** 找到 `Portal.app`，选择 **Show in Finder**，复制到「应用程序」并打开一次。后续从这里启动，避免同时运行多个副本。
-3. 打开「控制中心 → 编辑控件」，搜索 **Portal**，添加「游戏模式」。若想使用菜单栏，在 Portal 窗口中开启「在菜单栏显示 Portal」。
-4. 保持开盖并唤醒主机。退出 Portal，在控制中心打开游戏模式，看到主机画面后再关闭。每次切换预留约 4 秒，期间请勿拔线。检查双屏是否恢复，以及 Portal 有没有弹窗或抢焦点。
+两个 `TeamIdentifier` 应相同且有效。若显示 `not set` 或 `Signature=adhoc`，请按上面的步骤重新签名构建、替换应用并重新添加控件。
 
-### 仅检查编译
+</details>
 
-以下命令在仓库根目录执行。它们测试显示保护逻辑并构建无签名版本，不会执行切屏。**请勿用这个构建验收控制中心。**
+## 恢复
+
+控件根据 Mac 的桌面布局判断状态。手动换源后，开关可能与实际画面不一致。
+
+1. 打开 MacBook 上盖，在 Portal 中点击「恢复双屏」。
+2. 若外屏仍显示游戏画面，用显示器按键选择 USB-C。
+3. 若 Mac 仍未识别外屏，先安全推出连接到显示器的存储设备，再重新插接 USB-C。
+
+## 工作原理与限制
+
+[控制中心控件](Control.swift) 通过 [App Intent](Intent.swift) 调用[切换逻辑](Switcher.swift)。停用外屏后，DDC 通道可能不可用，因此进入游戏模式时先切到 HDMI 1，再停用外屏。返回时先启用外屏，再切回 USB-C。
+
+[硬件桥接](Bridge.m) 使用 macOS 私有接口和 LG 专用 DDC/CI 指令（`0xF4`，HDMI 1 为 `144`，USB-C 为 `210`）。系统更新可能影响兼容性。USB 外设、供电和窗口位置的恢复情况因设备而异。
+
+主应用未启用 App Sandbox，控件扩展已启用。偏好和恢复记录仅保存在本机，无联网或遥测功能。
+
+<details>
+<summary>开发者检查：运行显示保护测试并构建无签名版本</summary>
+
+以下命令不会切屏。测试控制中心需要使用签名版本。
 
 ```sh
 mkdir -p .build
@@ -83,43 +99,7 @@ xcodebuild -project Portal.xcodeproj -scheme Portal -configuration Release \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-## 常见问题
-
-**窗口能切换，但控制中心点击无效或只弹出设置窗口？**
-
-先检查主应用和扩展的签名。在终端运行下列只读命令。若应用位置不同，请修改第一行。
-
-```sh
-app="/Applications/Portal.app"
-codesign --verify --deep --strict "$app"
-for item in "$app" "$app/Contents/PlugIns/PortalControl.appex"; do
-  codesign -dv --verbose=4 "$item" 2>&1 | grep -E '^(Identifier|TeamIdentifier|Authority|Signature)='
-done
-```
-
-完整性检查通过后，再比较两个 `TeamIdentifier`。它们应相同且有效。若出现 `TeamIdentifier=not set`、`Signature=adhoc` 或系统日志中的 `Unable to get teamId`，请按上文重新签署两个目标、替换应用并重新添加控件。提前启动应用无法补上缺失的签名。
-
-**找不到控件，或有两个同名开关？**
-
-先把签名后的应用放入「应用程序」并启动一次。退出旧版，保留一个安装副本，移除旧控件后重新添加。开发版和公开版可能使用不同的 Bundle ID。日常切换不需要先打开 Portal。
-
-**开关状态与显示器画面不一致？**
-
-控件根据桌面布局判断状态。手动切换输入源后，请按下方步骤恢复。
-
-## 恢复
-
-1. 先打开电脑上盖，打开 Portal，点击「恢复双屏」。
-2. 如果桌面已恢复但外屏仍显示游戏，请用显示器按键手动选 USB-C。
-3. 如果 macOS 仍找不到外屏，先安全推出接在显示器上的存储设备，再重新插接 USB-C。跨系统重启时 Portal 会拒绝复用上一次启动的显示器编号。
-
-## 工作原理与限制
-
-[控件](Control.swift) 通过 [App Intent](Intent.swift) 在主应用后台执行。[Switcher](Switcher.swift) 先发 HDMI 指令，再停用外屏。返回时顺序相反，先启用外屏再发 USB-C 指令。禁用外屏期间 DDC 通道可能不可用。
-
-[硬件桥接](Bridge.m) 使用私有 macOS 接口，系统更新可能影响行为。主应用未启用 App Sandbox，控件扩展启用了沙盒。没有联网或遥测功能。恢复记录和菜单栏偏好保存在本机。不同显示器的 USB 集线器、供电和窗口位置恢复行为可能不同。
-
-提交兼容性反馈时，请提供系统版本、显示器型号、厂商和型号编号、接线以及实际画面。请删去序列号、UUID 和个人路径。
+</details>
 
 ## 许可与致谢
 

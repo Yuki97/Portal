@@ -2,36 +2,43 @@
 
 # Portal
 
-**Switch a shared monitor between your Mac and a console from Control Center.** [简体中文](README.md)
+**Switch between work and gaming from Mac Control Center.** [简体中文](README.md)
 
-Changing a monitor's input can leave Mac windows on a desktop you can no longer see. Portal switches the input and the desktop layout together.
+Turn on Game Mode to switch the monitor to your console and move Mac windows to the MacBook screen. Turn it off to restore your extended desktop.
 
-| Control Center | Menu bar (optional) |
-| :---: | :---: |
-| <img src="docs/images/control-center.png" width="151" alt="Game Mode in Control Center, showing the dual-display state"> | <img src="docs/images/menu-bar.png" width="109" alt="Portal menu with Game Mode, Restore Displays, Open and Quit"> |
-| Click once to play and again to return | Enable 在菜单栏显示 Portal in the app |
+<p align="center"><img src="docs/images/portal.png" width="436" alt="Portal with blue Work Mode selected and orange Game Mode available"></p>
 
-> **Source only.** With an ad hoc signature, we could switch displays from the app window but Control Center could not invoke the action. We do not currently offer a Developer ID–signed, Apple-notarized download. Check hardware compatibility first, then [build locally](#build-and-use) with your own Apple Development certificate.
+<p align="center"><img src="docs/images/control-center.png" width="151" alt="Game Mode in Control Center, showing the dual-display state"></p>
 
-| Game Mode | Monitor | Mac desktop |
-| --- | --- | --- |
-| Off | USB-C | External primary display and extended laptop screen |
-| On | HDMI 1 | Built-in screen only |
+Portal switches in the background without opening a window or taking focus. For a menu bar shortcut, enable 在菜单栏显示 Portal in the main window. The interface is in Simplified Chinese.
 
-The Control Center toggle can launch Portal in the background. With the settings window closed and the optional menu bar item off, the app exits about four seconds after switching. Open Portal directly to change settings or restore both displays.
+> **Source only.** Check [compatibility](#check-compatibility-first) before you [build and install](#build-and-use) with an Apple Development certificate.
 
 ## Check compatibility first
 
-This experimental build targets one setup. Keep the monitor's physical input selector within reach.
+Portal targets the following setup. Other LG monitors are untested.
 
-- Apple Silicon, macOS 27+, Xcode 27+. Tested on an M3 MacBook Air with macOS 27.3 and Xcode 27.3. The UI is in Simplified Chinese.
-- Keep the laptop open. Connect the LG UltraFine directly via USB-C as the primary display in an extended desktop. Wake the console connected to HDMI 1. The tested console was a Nintendo Switch 2.
-- Portal checks CoreGraphics vendor ID 7789 and model ID 23499. See the [read-only identification command](README.md#硬件适配). Other LG models may behave differently even if they share an identifier.
-- The LG DDC/CI input command uses 0xF4 with values 144 for HDMI 1 and 210 for USB-C. The toggle reflects whether the Mac has only its internal panel active. Input readback is unreliable, so manual source changes or unplugging a cable can leave the toggle out of sync.
+- **MacBook** with the lid open, Apple Silicon, macOS 27+ and Xcode 27+.
+- **LG UltraFine** connected directly over USB-C as the primary display in an extended desktop. The vendor and model IDs must be `7789 23499`.
+- **Console** connected to HDMI 1 and awake before switching. Tested with Nintendo Switch 2.
+
+<details>
+<summary>Check external display IDs in Terminal (read-only)</summary>
+
+```sh
+swift -e 'import CoreGraphics
+var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+var n: UInt32 = 0
+if CGGetActiveDisplayList(16, &ids, &n) == .success {
+  for id in ids.prefix(Int(n)) where CGDisplayIsBuiltin(id) == 0 {
+    print(CGDisplayVendorNumber(id), CGDisplayModelNumber(id))
+  }
+}'
+```
+
+</details>
 
 ## Build and use
-
-### 1. Open the project
 
 ```sh
 git clone https://github.com/Yuki97/Portal.git
@@ -39,29 +46,16 @@ cd Portal
 open Portal.xcodeproj
 ```
 
-Alternatively, choose **Code → Download ZIP** on GitHub, extract the source and open `Portal.xcodeproj`.
+1. Sign in under **Xcode → Settings → Apple Accounts**. Select your team and use **Manage Certificates** to check or create an **Apple Development** certificate. Free Personal Teams are untested.
+2. Under **PROJECT → Portal → Build Settings → All**, search for `Development Team` and select your team for Debug and Release.
+3. Under **TARGETS → Signing & Capabilities**, check that **Portal** and **PortalControl** use Apple Development signing with the same team. For identifier conflicts, change the project-level `PORTAL_BUNDLE_ID`.
+4. Select **Portal → My Mac** and press **⌘B**. Under **Products**, right-click `Portal.app`, choose **Show in Finder**, copy it to Applications and open it once.
+5. In **Control Center → Edit Controls**, search for **Portal** and add 游戏模式 (Game Mode). Allow about four seconds for the picture to settle before switching back.
 
-### 2. Configure signing in Xcode
+<details>
+<summary>The window works but Control Center does nothing</summary>
 
-1. Sign in under **Xcode → Settings → Apple Accounts**. Without a paid membership, you can try your **Personal Team**. Apple limits capabilities and may require periodic reprovisioning. We have not independently tested the full Portal workflow with a free team. See [Apple’s account overview](https://developer.apple.com/help/account/basics/about-your-developer-account/).
-2. Select the team and open **Manage Certificates**. Use an existing **Apple Development** certificate with its private key, or choose **+ → Apple Development** to create one. See [Apple’s certificate guide](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates).
-3. Click the blue **Portal** project in the navigator. Under **PROJECT → Portal → Build Settings → All**, search for `Development Team` and set your team for Debug and Release. This project uses manual signing by default.
-4. Under **TARGETS**, check **Signing & Capabilities** for **Portal** and **PortalControl**. Both need the same team and a valid Apple Development identity. Avoid **Sign to Run Locally**. For identifier conflicts, change the project-level `PORTAL_BUNDLE_ID`. The extension appends `.Control`. Keep personal signing settings out of commits.
-
-### 3. Install and test
-
-1. Select the **Portal** scheme and **My Mac**, press **⌘R**, confirm the window opens and stop debugging.
-2. Under **Products**, select `Portal.app` and choose **Show in Finder**. Copy it into Applications and open that copy once. Avoid running multiple copies.
-3. In **Control Center → Edit Controls**, search for Portal and add 游戏模式 (Game Mode). Optionally enable 在菜单栏显示 Portal in the app window.
-4. Leave the lid open and wake the console. Quit Portal, turn on Game Mode from Control Center and wait for the console picture. Turn it off again. Allow about four seconds per transition and keep cables connected. Confirm both displays return without Portal opening a window or taking focus.
-
-The [policy tests and unsigned build](README.md#仅检查编译) only check the guard conditions and compilation. Use a signed build for Control Center testing.
-
-## Troubleshooting
-
-**The window works but Control Center does nothing or opens settings.**
-
-Run these read-only checks. Adjust the first line if you installed Portal elsewhere.
+With **Sign to Run Locally**, the window may work even when the control cannot switch displays. Check both signatures.
 
 ```sh
 app="/Applications/Portal.app"
@@ -71,27 +65,41 @@ for item in "$app" "$app/Contents/PlugIns/PortalControl.appex"; do
 done
 ```
 
-After verifying integrity, check that both `TeamIdentifier` values match and are set. If you see `TeamIdentifier=not set`, `Signature=adhoc` or `Unable to get teamId` in the system log, rebuild both targets with your development identity, replace the app and add the control again. Launching the app first cannot supply a missing team identity.
+Both `TeamIdentifier` values must be present and match. If you see `not set` or `Signature=adhoc`, rebuild with Apple Development signing, replace the app and add the control again.
 
-**The control is missing or appears twice.**
-
-Open the signed copy in Applications once. Quit older versions, keep one installed copy, remove stale controls and add the current one. Development and public builds may have different bundle IDs. You do not need to launch Portal before each switch.
-
-**The toggle and monitor disagree.**
-
-The control follows the Mac desktop layout. If you changed inputs manually, use the recovery steps below.
+</details>
 
 ## Recovery
 
-Open the laptop and click 恢复双屏 (Restore Displays) in Portal. If the Mac desktop returns but the console is still visible, select USB-C using the monitor buttons. If the display is missing, eject any storage attached through its hub before reconnecting the cable. Portal rejects saved display IDs from previous boots.
+The toggle reflects the Mac desktop layout. Changing inputs manually can leave it out of sync with the monitor.
+
+1. Open the MacBook lid and click 恢复双屏 (Restore Displays) in Portal.
+2. If the console is still visible, select USB-C using the monitor buttons.
+3. If the Mac still cannot detect the display, eject any storage attached through the monitor before reconnecting USB-C.
 
 ## Implementation
 
-[GameIntent](Intent.swift) runs in the main app. [Switcher](Switcher.swift) selects HDMI before disabling the external desktop. On return it enables the desktop before sending the USB-C command, since DDC access can disappear when the screen is disabled.
+The [control](Control.swift) runs an [App Intent](Intent.swift) that calls [Switcher](Switcher.swift). Disabling the display can interrupt DDC access, so Portal selects HDMI 1 first. On return, it enables the display before selecting USB-C.
 
-[Bridge.m](Bridge.m) relies on private macOS APIs that may change. The host app is unsandboxed and the control extension is sandboxed. Portal stores recovery information and preferences locally. It has no telemetry or network features. USB hub behavior, charging and window placement vary by setup.
+[Bridge.m](Bridge.m) uses private macOS APIs and an LG-specific DDC/CI command (`0xF4`, with `144` for HDMI 1 and `210` for USB-C). System updates may affect compatibility. USB devices, power delivery and window placement can behave differently across setups.
 
-When reporting compatibility, include the macOS version, monitor model, vendor and model IDs, cabling and observed behavior. Remove serial numbers, UUIDs and personal paths.
+The host app is unsandboxed. The control extension is sandboxed. Portal stores preferences and recovery data locally and has no network or telemetry features.
+
+<details>
+<summary>Developer checks for display policy and unsigned builds</summary>
+
+These commands do not switch displays. Use a signed build to test Control Center.
+
+```sh
+mkdir -p .build
+swiftc DisplayPolicy.swift Tests/main.swift -o .build/check-policy
+.build/check-policy
+xcodebuild -project Portal.xcodeproj -scheme Portal -configuration Release \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+</details>
 
 ## License
 
