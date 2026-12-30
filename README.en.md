@@ -6,9 +6,9 @@
 
 Turn on Game Mode to switch the monitor to your console and move Mac windows to the MacBook screen. Turn it off to restore your extended desktop.
 
-<p align="center"><img src="docs/images/portal.png" width="436" alt="Portal with blue Work Mode selected and orange Game Mode available"></p>
-
-<p align="center"><img src="docs/images/control-center.png" width="151" alt="Game Mode in Control Center, showing the dual-display state"></p>
+| Portal window | Control Center |
+| :---: | :---: |
+| <img src="docs/images/portal.png" width="340" alt="Portal with blue Work Mode selected and orange Game Mode available"> | <img src="docs/images/control-center.png" width="151" alt="Game Mode in Control Center, showing the dual-display state"> |
 
 Portal switches in the background without opening a window or taking focus. For a menu bar shortcut, enable 在菜单栏显示 Portal in the main window. The interface is in Simplified Chinese.
 

@@ -6,9 +6,9 @@
 
 打开「游戏模式」，外接显示器切到游戏主机，Mac 窗口移回 MacBook 内屏。关闭后，Mac 恢复扩展双屏。
 
-<p align="center"><img src="docs/images/portal.png" width="436" alt="Portal 主窗口，蓝色工作模式已选中，橙色游戏模式仅使用内屏"></p>
-
-<p align="center"><img src="docs/images/control-center.png" width="151" alt="控制中心的游戏模式开关，当前为双屏"></p>
+| Portal 主界面 | 控制中心 |
+| :---: | :---: |
+| <img src="docs/images/portal.png" width="340" alt="Portal 主窗口，蓝色工作模式已选中，橙色游戏模式仅使用内屏"> | <img src="docs/images/control-center.png" width="151" alt="控制中心的游戏模式开关，当前为双屏"> |
 
 切换时 Portal 在后台运行，不弹窗、不抢焦点。需要菜单栏快捷入口时，可在主窗口开启「在菜单栏显示 Portal」。
 
