@@ -1,0 +1,17 @@
+.DS_Store
+**/xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+build/
+*.app/
+*.appex/
+*.xcarchive/
+*.dSYM/
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.pem
+Local.xcconfig
+.env
+.env.*
